@@ -1,0 +1,658 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+type Album = {
+  title: string;
+  artist: string;
+  url: string;
+};
+
+type Book = {
+  title: string;
+  author: string;
+  url: string;
+  isbn?: string;
+};
+
+type BooksByCategory = {
+  fiction: Book[];
+  nonfiction: Book[];
+};
+
+type YearDataModule = {
+  year: string | number;
+  spotifyPlaylistUrl: string;
+  albums: Album[];
+  books: BooksByCategory;
+};
+
+export async function getStaticPaths() {
+  // IMPORTANT: generic is the module shape, not the loader type.
+  const modules = import.meta.glob<YearDataModule>("/src/data/music-books/*.js");
+
+  const years = Object.keys(modules)
+    .map((p) => p.match(/\/(\d{4})\.js$/)?.[1])
+    .filter((x): x is string => Boolean(x))
+    .sort((a, b) => Number(a) - Number(b));
+
+  return years.map((y) => ({ params: { year: y } }));
+}
+
+const { year: yearParam } = Astro.params;
+
+// IMPORTANT: generic is the module shape, not the loader type.
+const modules = import.meta.glob<YearDataModule>("/src/data/music-books/*.js");
+
+const key = `/src/data/music-books/${yearParam}.js`;
+
+// TypeScript-friendly: modules[key] might be undefined if someone navigates to an unknown year.
+const loader = modules[key];
+
+if (!loader) {
+  throw new Error(`Music & Books data not found for year: ${yearParam}`);
+}
+
+// loader() returns Promise<YearDataModule>
+const mod = await loader();
+
+const year = mod.year;
+const spotifyPlaylistUrl = mod.spotifyPlaylistUrl;
+const albums = mod.albums;
+const books = mod.books;
+
+const playlistId =
+  spotifyPlaylistUrl.split("/playlist/")[1]?.split("?")[0] ?? null;
+
+const allYears = Object.keys(modules)
+  .map((p) => p.match(/\/(\d{4})\.js$/)?.[1])
+  .filter((x): x is string => Boolean(x))
+  .sort((a, b) => Number(a) - Number(b));
+
+const idx = allYears.indexOf(String(year));
+const prevYear = idx > 0 ? allYears[idx - 1] : null;
+const nextYear = idx < allYears.length - 1 ? allYears[idx + 1] : null;
+
+const coverUrl = (isbn?: string) =>
+  isbn ? `https://covers.openlibrary.org/b/isbn/${isbn}-M.jpg` : null;
+
+const categories: Array<{ key: keyof BooksByCategory; label: string }> = [
+  { key: "fiction", label: "Fiction" },
+  { key: "nonfiction", label: "Non-fiction" },
+];
+
+// --- Spotify oEmbed thumbnail helper (build-time, no auth) ---
+type SpotifyOEmbed = { thumbnail_url?: string };
+
+const getSpotifyThumb = async (url: string): Promise<string | null> => {
+  try {
+    const endpoint = `https://open.spotify.com/oembed?url=${encodeURIComponent(url)}`;
+    const res = await fetch(endpoint);
+    if (!res.ok) return null;
+    const data = (await res.json()) as SpotifyOEmbed;
+    return data.thumbnail_url ?? null;
+  } catch {
+    return null;
+  }
+};
+
+// Enrich albums with a thumbnail image (25 requests max — acceptable)
+const albumsWithThumb = await Promise.all(
+  albums.map(async (a) => ({
+    ...a,
+    thumb: await getSpotifyThumb(a.url),
+  }))
+);
+---
+
+<BaseLayout title={`Music & Books — ${year}`}>
+  <style>
+    /* ---------- NAV ---------- */
+    .topnav {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      margin: 6px 0 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topnav__links {
+      display: inline-flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .topnav a {
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .yearhead {
+      margin-top: 18px;
+    }
+
+    /* ---------- PLAYLIST ---------- */
+    .barrier {
+      margin: 16px 0 8px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .kicker {
+      margin: 0;
+      font-size: 0.85rem;
+      font-weight: 750;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .embed-wrap {
+      display: flex;
+      justify-content: center;
+      margin: 10px 0 16px;
+    }
+
+    .embed {
+      width: 100%;
+      max-width: 640px;
+    }
+
+    .spotify-embed {
+      width: 100%;
+      height: 180px;
+      border-radius: 12px;
+      border: 0;
+    }
+
+    /* ---------- SECTION HEADERS ---------- */
+    .sectionhead {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      margin-top: 18px;
+      margin-bottom: 10px;
+    }
+
+    .sectionhint {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.35rem 0.65rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--accent-weak);
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.85rem;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    /* ---------- ALBUMS ---------- */
+    .album-link {
+      display: block;
+      text-decoration: none;
+      border-radius: 16px;
+      padding: 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .album-link::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(120% 120% at 20% 10%, var(--accent-weak), transparent 60%);
+      opacity: 0;
+      transition: opacity 140ms ease;
+      pointer-events: none;
+    }
+
+    .album-link:hover {
+      transform: translateY(-1px);
+      border-color: var(--accent-mid);
+      box-shadow: var(--shadow);
+    }
+
+    .album-link:hover::before {
+      opacity: 1;
+    }
+
+    .album-row {
+      position: relative;
+      display: grid;
+      grid-template-columns: 32px 60px 1fr;
+      gap: 12px;
+      align-items: center;
+      min-height: 72px;
+    }
+
+    .album-rank {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      font-weight: 650;
+      color: var(--muted);
+      background: #fff;
+    }
+
+    .album-cover {
+      width: 60px;
+      height: 60px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #fff;
+      overflow: hidden;
+      flex: 0 0 auto;
+      transition: box-shadow 140ms ease, transform 140ms ease;
+    }
+
+    .album-cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .album-link:hover .album-cover {
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+      transform: translateY(-1px);
+    }
+
+    .album-title {
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .album-meta {
+      display: block;
+      margin-top: 6px;
+      color: var(--muted);
+    }
+
+    .album-title::after {
+      content: " →";
+      opacity: 0;
+      color: var(--accent);
+      font-weight: 800;
+      transition: opacity 140ms ease, transform 140ms ease;
+      will-change: opacity, transform;
+    }
+
+    .album-link:hover .album-title,
+    .album-link:focus-visible .album-title {
+      text-decoration: underline;
+      text-decoration-color: var(--accent);
+      text-underline-offset: 3px;
+    }
+
+    .album-link:hover .album-title::after,
+    .album-link:focus-visible .album-title::after {
+      opacity: 1;
+      transform: translateX(2px);
+    }
+
+    .album-link:focus-visible {
+      outline: 3px solid color-mix(in srgb, var(--accent) 60%, white);
+      outline-offset: 4px;
+      border-radius: 16px;
+    }
+
+    @media (max-width: 640px) {
+      .sectionhead {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+      }
+
+      .album-row {
+        grid-template-columns: 1fr;
+        justify-items: center;
+        text-align: center;
+      }
+
+      .album-cover {
+        width: 84px;
+        height: 84px;
+        border-radius: 16px;
+      }
+
+      .album-rank {
+        margin-bottom: 6px;
+      }
+
+      .spotify-embed {
+        height: 152px;
+      }
+    }
+
+    /* ---------- BOOKS ---------- */
+    .books-grid-2col {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    @media (min-width: 860px) {
+      .books-grid-2col {
+        grid-template-columns: 1fr 1fr;
+        gap: 18px;
+        align-items: start;
+      }
+    }
+
+    .books-col {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #fff;
+      padding: 14px;
+    }
+
+    .books-col h3 {
+      margin-top: 0;
+      margin-bottom: 12px;
+    }
+
+    .book-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      background: var(--card);
+      cursor: pointer;
+      text-align: left;
+      position: relative;
+      overflow: hidden;
+      transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
+    }
+
+    .book-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(120% 120% at 20% 10%, var(--accent-weak), transparent 60%);
+      opacity: 0;
+      transition: opacity 140ms ease;
+      pointer-events: none;
+    }
+
+    .book-card + .book-card {
+      margin-top: 10px;
+    }
+
+    .book-card:hover {
+      transform: translateY(-1px);
+      border-color: var(--accent-mid);
+      box-shadow: var(--shadow);
+    }
+
+    .book-card:hover::before {
+      opacity: 1;
+    }
+
+    .book-title {
+      font-weight: 750;
+      display: block;
+      position: relative;
+    }
+
+    .book-author {
+      color: var(--muted);
+      margin-top: 4px;
+      display: block;
+      position: relative;
+    }
+
+    .book-expanded {
+      margin-top: 12px;
+      position: relative;
+      max-height: 0;
+      opacity: 0;
+      transform: translateY(-4px);
+      overflow: hidden;
+      transition: max-height 180ms ease, opacity 180ms ease, transform 180ms ease;
+      will-change: max-height, opacity, transform;
+    }
+
+    .book-card[data-open="true"] .book-expanded {
+      max-height: 380px;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .book-cover-img {
+      width: 140px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      display: block;
+    }
+
+    .book-link {
+      display: inline-block;
+      margin-top: 10px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .book-link:hover {
+      text-decoration: underline;
+      text-decoration-color: var(--accent);
+      text-underline-offset: 3px;
+    }
+
+    .book-toggle {
+      width: 100%;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      text-align: inherit;
+      cursor: pointer;
+      font: inherit;
+      position: relative;
+      z-index: 1;
+    }
+
+    .book-toggle:focus-visible {
+      outline: 3px solid color-mix(in srgb, var(--accent) 60%, white);
+      outline-offset: 6px;
+      border-radius: 10px;
+    }
+
+    .book-title::after {
+      content: " →";
+      opacity: 0;
+      color: var(--accent);
+      font-weight: 800;
+      transition: opacity 140ms ease, transform 140ms ease;
+    }
+
+    .book-card:hover .book-title,
+    .book-toggle:focus-visible .book-title {
+      text-decoration: underline;
+      text-decoration-color: var(--accent);
+      text-underline-offset: 3px;
+    }
+
+    .book-card:hover .book-title::after,
+    .book-toggle:focus-visible .book-title::after {
+      opacity: 1;
+      transform: translateX(2px);
+    }
+
+    /* ---------- FOOTER ---------- */
+    .footnav {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 28px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 640px) {
+      .topnav,
+      .footnav {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+      }
+
+      .topnav__links {
+        justify-content: center;
+      }
+
+      .yearhead {
+        text-align: center;
+      }
+
+      .books-col,
+      .book-card {
+        text-align: center;
+      }
+
+      .book-cover-img {
+        margin-inline: auto;
+      }
+    }
+  </style>
+
+  <!-- NAV -->
+  <div class="topnav">
+    <a class="link" href="/music-books/">← Music &amp; Books</a>
+
+    <div class="topnav__links">
+      {prevYear ? <a class="link" href={`/music-books/${prevYear}/`}>← {prevYear}</a> : null}
+      {nextYear ? <a class="link" href={`/music-books/${nextYear}/`}>{nextYear} →</a> : null}
+    </div>
+  </div>
+
+  <div class="yearhead">
+    <h1>{year}</h1>
+    <p class="subtitle">25 albums and 10 books I spent the most time with this year.</p>
+  </div>
+
+  {playlistId && (
+    <div class="barrier">
+      <p class="kicker">Playlist</p>
+      <div class="embed-wrap">
+        <div class="embed">
+          <iframe
+            class="spotify-embed"
+            src={`https://open.spotify.com/embed/playlist/${playlistId}`}
+            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+            loading="lazy"
+          ></iframe>
+        </div>
+      </div>
+    </div>
+  )}
+
+  <!-- ALBUMS -->
+  <div class="sectionhead">
+    <h2>Albums</h2>
+    <span class="sectionhint">Click and listen</span>
+  </div>
+
+  <ul class="grid-list">
+    {albumsWithThumb.map((a, i) => (
+      <li>
+        <a class="album-link" href={a.url} target="_blank" rel="noopener noreferrer">
+          <div class="album-row">
+            <span class="album-rank" aria-hidden="true">{i + 1}</span>
+
+            <span class="album-cover" aria-hidden="true">
+              {a.thumb ? <img src={a.thumb} alt="" loading="lazy" /> : null}
+            </span>
+
+            <div>
+              <span class="album-title">{a.title}</span>
+              <span class="album-meta">{a.artist}</span>
+            </div>
+          </div>
+        </a>
+      </li>
+    ))}
+  </ul>
+
+  <!-- BOOKS -->
+  <div class="sectionhead">
+    <h2>Books</h2>
+    <span class="sectionhint">Click and read</span>
+  </div>
+
+  <div class="books-grid-2col">
+    {categories.map((cat) => (
+      <section class="books-col">
+        <h3>{cat.label}</h3>
+
+        {books[cat.key].map((b) => (
+          <div class="book-card" data-open="false">
+            <button
+              class="book-toggle"
+              type="button"
+              aria-expanded="false"
+              aria-label={`Toggle details for ${b.title} by ${b.author}`}
+            >
+              <span class="book-title">{b.title}</span>
+              <span class="book-author">{b.author}</span>
+            </button>
+
+            <div class="book-expanded">
+              {b.isbn ? (
+                <img
+                  class="book-cover-img"
+                  src={coverUrl(b.isbn)}
+                  alt={`Cover of ${b.title}`}
+                  loading="lazy"
+                />
+              ) : null}
+
+              <a class="book-link link" href={b.url} target="_blank" rel="noopener noreferrer">
+                View on Goodreads →
+              </a>
+            </div>
+          </div>
+        ))}
+      </section>
+    ))}
+  </div>
+
+  <!-- FOOTER -->
+  <div class="footnav">
+    {prevYear ? <a class="link" href={`/music-books/${prevYear}/`}>← {prevYear}</a> : <span></span>}
+    <a class="link" href="/music-books/">Back to hub</a>
+    {nextYear ? <a class="link" href={`/music-books/${nextYear}/`}>{nextYear} →</a> : <span></span>}
+  </div>
+
+  <script>
+    document.addEventListener("click", (e) => {
+      const target = e.target as Element | null;
+      if (!target) return;
+
+      const btn = target.closest(".book-toggle") as HTMLButtonElement | null;
+      if (!btn) return;
+
+      const card = btn.closest(".book-card") as HTMLElement | null;
+      if (!card) return;
+
+      const open = card.getAttribute("data-open") === "true";
+      card.setAttribute("data-open", open ? "false" : "true");
+      btn.setAttribute("aria-expanded", open ? "false" : "true");
+    });
+  </script>
+</BaseLayout>

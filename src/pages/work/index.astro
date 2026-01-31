@@ -1,0 +1,320 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const linkedInUrl = "https://www.linkedin.com/in/taylor-maxwell";
+const headshot = "/images/professional/headshot.jpg";
+
+const companies = [
+  {
+    name: "Burns & McDonnell",
+    logo: "/images/professional/burns-mcdonnell.png",
+    url: "https://www.burnsmcd.com",
+    description:
+      "Renewable natural gas facilities across dairies, landfills, and wastewater treatment plants, with an emphasis on the infrastructure required to deliver pipeline-quality gas. Projects spanned early studies through startup and commissioning, covering upgrading systems, compression, utility interconnects, and the coordination required to make complex sites actually run.",
+  },
+  {
+    name: "Montrose Environmental",
+    logo: "/images/professional/montrose-environmental.png",
+    url: "https://montrose-env.com",
+    description:
+      "Turnkey design and EPC projects across environmental treatment and dairy-based renewable natural gas. The work centered on end-to-end execution, from early problem definition through detailed design, testing, and commissioning, often on fast-moving timelines with evolving technical constraints.",
+  },
+  {
+    name: "Collins Aerospace",
+    logo: "/images/professional/collins-aerospace.png",
+    url: "https://www.collinsaerospace.com",
+    description:
+      "Aircraft engine systems developed under FAA and EASA airworthiness requirements, where performance, reliability, and certification constraints shaped every design decision. The focus was on integrating mechanical and fluid systems into production-ready hardware with little margin for error.",
+  },
+  {
+    name: "ASML",
+    logo: "/images/professional/asml.png",
+    url: "https://www.asml.com",
+    description:
+      "Uptime-critical semiconductor manufacturing environments, troubleshooting complex interactions between mechanical, optical, and electrical systems. The work demanded structured problem-solving, rapid diagnosis, and clear communication in situations where downtime carried significant consequences.",
+  },
+  {
+    name: "Solar Turbines",
+    logo: "/images/professional/solar-turbines.png",
+    url: "https://www.solarturbines.com",
+    description:
+      "Industrial turbomachinery packages for oil, gas, and power generation, spanning both engineering design and manufacturing workflows. Efforts included new product introduction, configuration management, and modernization initiatives aimed at improving how engineering data flowed through the organization.",
+  },
+];
+---
+
+<BaseLayout title="Professional">
+  <header class="pro-hero">
+    <div class="pro-hero__top">
+      <h1>Professional</h1>
+      <a class="pro-link link" href={linkedInUrl} target="_blank" rel="noopener noreferrer">
+        View LinkedIn
+      </a>
+    </div>
+
+    <div class="pro-intro">
+      <div class="pro-intro__text">
+        <p class="subtitle pro-subtitle">
+          I spend my time turning complicated engineering ideas into working systems in the field. Somewhere along the
+          way, I managed to turn solving puzzles into a profession. Lately, that has meant figuring out how to turn trash
+          and manure into usable energy that helps keep the world running.
+        </p>
+
+        <p class="pro-bridge">
+          Below is a snapshot of where I’ve worked and the types of projects I’ve been involved in over the years. If
+          you’re curious about the full timeline and details, you can always find those on my LinkedIn profile.
+        </p>
+
+        <p class="pro-kicker">Greatest Hits:</p>
+        <ul class="pro-focus" aria-label="Industries and focus areas">
+          <li class="pill">Renewable Natural Gas (RNG)</li>
+          <li class="pill">Pipelines &amp; Interconnects</li>
+          <li class="pill">Gas Upgrading</li>
+          <li class="pill">PFAS Treatment Systems</li>
+          <li class="pill">Aerospace Engineering</li>
+          <li class="pill">Semiconductor Manufacturing</li>
+          <li class="pill">Industrial Turbomachinery</li>
+        </ul>
+      </div>
+
+      <aside class="pro-media" aria-label="Headshot">
+        <img src={headshot} alt="Illustrated headshot" loading="eager" />
+      </aside>
+    </div>
+  </header>
+
+  <hr class="rule" />
+
+  <section class="pro-section" aria-label="Companies and projects">
+    {companies.map((c) => (
+      <article class="role role--with-logo">
+        <div class="role__logoRail">
+          <img src={c.logo} alt={`${c.name} logo`} loading="lazy" />
+        </div>
+
+        <div class="role__content">
+          <h2 class="company-head">
+            <span>{c.name}</span>
+            <a
+              class="company-cta link"
+              href={c.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Visit ${c.name} website`}
+            >
+              Learn more
+              <svg
+                class="company-cta__icon"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path
+                  d="M14 3h7v7"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+                <path
+                  d="M21 3l-9 9"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+                <path
+                  d="M10 7H7a4 4 0 0 0-4 4v6a4 4 0 0 0 4 4h6a4 4 0 0 0 4-4v-3"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </a>
+          </h2>
+
+          <p>{c.description}</p>
+        </div>
+      </article>
+    ))}
+  </section>
+
+  <style>
+    /* Header */
+    .pro-hero {
+      margin-top: 8px;
+    }
+
+    .pro-hero__top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 12px;
+    }
+
+    .pro-link {
+      font-weight: 650;
+      white-space: nowrap;
+    }
+
+    /* Intro layout */
+    .pro-intro {
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .pro-subtitle {
+      max-width: 74ch;
+      margin-top: 0;
+      margin-bottom: 10px;
+    }
+
+    .pro-bridge {
+      margin: 0 0 14px;
+      max-width: 74ch;
+      color: var(--muted);
+    }
+
+    .pro-kicker {
+      margin: 0 0 8px;
+      font-size: 0.82rem;
+      font-weight: 750;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .pro-focus {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    /* Headshot */
+    .pro-media {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .pro-media img {
+      width: 100%;
+      max-width: 320px;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      border-radius: 18px;
+      border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border));
+      box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 10%, transparent), var(--shadow);
+      background: var(--card);
+    }
+
+    /* Roles */
+    .pro-section {
+      display: grid;
+      gap: 14px;
+    }
+
+    .role {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: var(--card);
+      box-shadow: var(--shadow);
+      padding: 16px;
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .role__logoRail {
+      display: grid;
+      place-items: center;
+    }
+
+    .role__logoRail img {
+      max-height: 44px;
+      width: auto;
+      opacity: 0.9;
+    }
+
+    .company-head {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      margin: 0 0 6px;
+      font-size: 1.15rem;
+    }
+
+    .company-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .company-cta__icon {
+      width: 16px;
+      height: 16px;
+      color: var(--accent);
+      transition: transform 140ms ease;
+    }
+
+    .company-cta:hover .company-cta__icon {
+      transform: translate(1px, -1px);
+    }
+
+    .role__content p {
+      margin: 0;
+      max-width: 92ch;
+    }
+
+    /* Mobile */
+    @media (max-width: 760px) {
+      .pro-intro {
+        grid-template-columns: 1fr;
+      }
+
+      .pro-media {
+        justify-content: center;
+        margin-bottom: 12px;
+      }
+
+      .role {
+        grid-template-columns: 1fr;
+        text-align: center;
+      }
+
+      .role__logoRail {
+        margin-bottom: 8px;
+      }
+
+      .company-head {
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+
+      .role__content p {
+        margin-left: auto;
+        margin-right: auto;
+      }
+
+      .pro-hero__top {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</BaseLayout>

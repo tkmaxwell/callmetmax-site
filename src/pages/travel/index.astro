@@ -1,0 +1,306 @@
+---
+// src/pages/travel/index.astro
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+type Trip = {
+  title: string;
+  year: string;
+  youtubeUrl: string;
+  imageUrl: string;
+};
+
+const trips: Trip[] = [
+  {
+    title: "Maxwell Honeymoon",
+    year: "2024",
+    youtubeUrl: "https://www.youtube.com/watch?v=NW6UFMGfQ8I",
+    imageUrl: "/images/travel/maxwell-honeymoon-2024.jpg",
+  },
+  {
+    title: "Guatemala",
+    year: "2024",
+    youtubeUrl: "https://www.youtube.com/watch?v=PErgJ8axdZs",
+    imageUrl: "/images/travel/guatemala-2024.jpg",
+  },
+  {
+    title: "Vancouver",
+    year: "2023",
+    youtubeUrl: "https://www.youtube.com/watch?v=vw6AqQXZKKM",
+    imageUrl: "/images/travel/vancouver-2023.jpg",
+  },
+  {
+    title: "London|Morocco|Spain",
+    year: "2019",
+    youtubeUrl: "https://www.youtube.com/watch?v=_7QkCzqATK0",
+    imageUrl: "/images/travel/london-2019.jpg",
+  },
+  {
+    title: "Zion",
+    year: "2019",
+    youtubeUrl: "https://www.youtube.com/watch?v=mctDh-t3zQw",
+    imageUrl: "/images/travel/zion-2019.jpg",
+  },
+  {
+    title: "Oaxaca",
+    year: "2018",
+    youtubeUrl: "https://www.youtube.com/watch?v=sHtXTcCdHQQ",
+    imageUrl: "/images/travel/oaxaca-2018.jpg",
+  },
+  {
+    title: "Panama",
+    year: "2018",
+    youtubeUrl: "https://www.youtube.com/watch?v=O9Yop_wGRyU",
+    imageUrl: "/images/travel/panama-2018.jpg",
+  },
+  {
+    title: "Taiwan",
+    year: "2018",
+    youtubeUrl: "https://www.youtube.com/watch?v=AzGMt8J2xXY",
+    imageUrl: "/images/travel/taiwan-2018.jpg",
+  },
+  {
+    title: "Taiwan",
+    year: "2017",
+    youtubeUrl: "https://www.youtube.com/watch?v=mlx0z5lqid0",
+    imageUrl: "/images/travel/taiwan-2017.jpg",
+  },
+  {
+    title: "Denmark|Norway",
+    year: "2017",
+    youtubeUrl: "https://www.youtube.com/watch?v=p4zcymb99h0",
+    imageUrl: "/images/travel/denmark-2017.jpg",
+  },
+  {
+    title: "Cuba",
+    year: "2016",
+    youtubeUrl: "https://www.youtube.com/watch?v=JGFJkEflyII",
+    imageUrl: "/images/travel/cuba-2016.jpg",
+  },
+  {
+    title: "Switzerland",
+    year: "2016",
+    youtubeUrl: "https://www.youtube.com/watch?v=vGpLhiho-BY",
+    imageUrl: "/images/travel/switzerland-2016.jpg",
+  },
+  {
+    title: "Alaska",
+    year: "2016",
+    youtubeUrl: "https://www.youtube.com/watch?v=3MuXUy2fLow",
+    imageUrl: "/images/travel/alaska-2016.jpg",
+  },
+  {
+    title: "Thailand",
+    year: "2015",
+    youtubeUrl: "https://www.youtube.com/watch?v=MhMEgiQaeIg",
+    imageUrl: "/images/travel/thailand-2015.jpg",
+  },
+  {
+    title: "Iceland",
+    year: "2014",
+    youtubeUrl: "https://www.youtube.com/watch?v=xWxA1GKMeuM",
+    imageUrl: "/images/travel/iceland-2014.jpg",
+  },
+];
+
+// Detect duplicate titles (e.g., "Taiwan") so we can display "Taiwan (2018)"
+const titleCounts = trips.reduce<Record<string, number>>((acc, t) => {
+  acc[t.title] = (acc[t.title] ?? 0) + 1;
+  return acc;
+}, {} as Record<string, number>);
+
+const formatTitleForDisplay = (title: string) => title.replaceAll("|", " • ");
+
+const displayTitle = (trip: Trip) => {
+  const base = formatTitleForDisplay(trip.title);
+  return (titleCounts[trip.title] ?? 0) > 1 ? `${base} (${trip.year})` : base;
+};
+---
+
+<BaseLayout title="Travel – Taylor Maxwell">
+  <header class="travel-hero">
+    <h1>Travel</h1>
+    <p class="subtitle">Trips captured on video.</p>
+  </header>
+
+  <hr class="rule" />
+
+  <section class="travel-grid" aria-label="Trip videos">
+    {trips.map((trip) => (
+      <a
+        class="trip-tile"
+        href={trip.youtubeUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`Watch: ${displayTitle(trip)} (opens in a new tab)`}
+      >
+        <img
+          class="trip-img"
+          src={trip.imageUrl}
+          alt={`${displayTitle(trip)} – ${trip.year}`}
+          loading="lazy"
+          decoding="async"
+        />
+
+        <div class="trip-overlay" aria-hidden="true"></div>
+
+        {/* Play cue */}
+        <div class="trip-play" aria-hidden="true">
+          <span class="trip-play__badge">
+            <svg class="trip-play__icon" viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+              <path d="M9 7l10 5-10 5V7z" fill="currentColor" />
+            </svg>
+          </span>
+        </div>
+
+        <div class="trip-text">
+          <div class="trip-title">{displayTitle(trip)}</div>
+          <div class="trip-meta">{trip.year}</div>
+        </div>
+      </a>
+    ))}
+  </section>
+
+  <style>
+    .travel-hero {
+      margin-top: 8px;
+    }
+
+    .travel-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    @media (max-width: 900px) {
+      .travel-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 520px) {
+      .travel-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .trip-tile {
+      position: relative;
+      display: block;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #fafafa;
+      min-height: 210px;
+      text-decoration: none;
+      transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
+    }
+
+    .trip-tile:hover {
+      transform: translateY(-1px);
+      border-color: var(--accent-mid);
+      box-shadow: var(--shadow);
+    }
+
+    /* Strong, rounded focus */
+    .trip-tile:focus-visible {
+      outline: 3px solid color-mix(in srgb, var(--accent) 60%, white);
+      outline-offset: 4px;
+      border-radius: 16px;
+    }
+
+    .trip-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transform: scale(1.02);
+      transition: transform 180ms ease;
+    }
+
+    .trip-tile:hover .trip-img,
+    .trip-tile:focus-visible .trip-img {
+      transform: scale(1.045);
+    }
+
+    .trip-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        to top,
+        rgba(0, 0, 0, 0.58),
+        rgba(0, 0, 0, 0.12) 55%,
+        rgba(0, 0, 0, 0.06)
+      );
+      transition: opacity 180ms ease;
+    }
+
+    /* Play cue */
+    .trip-play {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      opacity: 0;
+      transition: opacity 160ms ease;
+      pointer-events: none;
+    }
+
+    .trip-play__badge {
+      width: 54px;
+      height: 54px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
+      transform: translateY(2px);
+      transition: transform 160ms ease;
+    }
+
+    .trip-play__icon {
+      width: 22px;
+      height: 22px;
+      color: var(--accent);
+      margin-left: 2px; /* center triangle visually */
+    }
+
+    .trip-tile:hover .trip-play,
+    .trip-tile:focus-visible .trip-play {
+      opacity: 1;
+    }
+
+    .trip-tile:hover .trip-play__badge,
+    .trip-tile:focus-visible .trip-play__badge {
+      transform: translateY(0);
+    }
+
+    .trip-text {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 12px;
+      color: white;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    .trip-title {
+      font-weight: 850;
+      letter-spacing: -0.01em;
+      font-size: 1.1rem;
+      line-height: 1.1;
+
+      /* Clamp long titles to avoid “taller tile” vibes */
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .trip-meta {
+      margin-top: 6px;
+      font-size: 0.9rem;
+      opacity: 0.9;
+    }
+  </style>
+</BaseLayout>
