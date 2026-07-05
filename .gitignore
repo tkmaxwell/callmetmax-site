@@ -4,6 +4,9 @@ node_modules/
 # Build output
 dist/
 
+# Astro generated cache (regenerated automatically; not source)
+.astro/
+
 # Environment variables
 .env
 .env.*
