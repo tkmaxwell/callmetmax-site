@@ -33,7 +33,7 @@ export const albums = [
 export const books = {
   fiction: [
     { title: "East of Eden", author: "John Steinbeck", url: "https://www.goodreads.com/book/show/4406.East_of_Eden?ref=nav_sb_ss_1_12", isbn: "0142004235" },
-    { title: "Utopia Avenue", author: "David Mtchell", url: "https://www.goodreads.com/book/show/52597312-utopia-avenue", isbn: "0812987217" },
+    { title: "Utopia Avenue", author: "David Mitchell", url: "https://www.goodreads.com/book/show/52597312-utopia-avenue", isbn: "0812987217" },
     { title: "The Overstory", author: "Richard Powers", url: "https://www.goodreads.com/book/show/40180098-the-overstory", isbn: "039335668X" },
     { title: "The Brief Wondrous Life of Oscar Wao", author: "Junot Diaz", url: "https://www.goodreads.com/book/show/297673.The_Brief_Wondrous_Life_of_Oscar_Wao", isbn: "057117955X" },
     { title: "House of Leaves", author: "Mark Z Danielewski", url: "https://www.goodreads.com/book/show/24800.House_of_Leaves", isbn: "038560310X" },
