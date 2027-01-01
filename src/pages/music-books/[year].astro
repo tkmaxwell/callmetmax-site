@@ -577,6 +577,13 @@ const albumsWithThumb = await Promise.all(
         text-align: center;
       }
 
+      /* The hover arrow takes up space even while invisible, which pushes
+         centered titles to the left. Phones have no hover, so drop it. */
+      .album-title::after,
+      .book-title::after {
+        content: none;
+      }
+
       .book-cover-img {
         margin-inline: auto;
       }
