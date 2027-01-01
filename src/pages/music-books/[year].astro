@@ -1,4 +1,6 @@
 ---
+import fs from "node:fs";
+import path from "node:path";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 
 type Album = {
@@ -22,6 +24,7 @@ type BooksByCategory = {
 type YearDataModule = {
   year: string | number;
   spotifyPlaylistUrl: string;
+  ranked?: boolean; // only present (as false) for unranked years
   albums: Album[];
   books: BooksByCategory;
 };
@@ -57,6 +60,7 @@ const mod = await loader();
 
 const year = mod.year;
 const spotifyPlaylistUrl = mod.spotifyPlaylistUrl;
+const ranked = mod.ranked ?? true;
 const albums = mod.albums;
 const books = mod.books;
 
@@ -84,22 +88,54 @@ const categories: Array<{ key: keyof BooksByCategory; label: string }> = [
 type SpotifyOEmbed = { thumbnail_url?: string };
 
 const getSpotifyThumb = async (url: string): Promise<string | null> => {
-  try {
-    const endpoint = `https://open.spotify.com/oembed?url=${encodeURIComponent(url)}`;
-    const res = await fetch(endpoint);
-    if (!res.ok) return null;
-    const data = (await res.json()) as SpotifyOEmbed;
-    return data.thumbnail_url ?? null;
-  } catch {
-    return null;
+  // Some albums aren't on Spotify, so there's no artwork to look up.
+  if (!url.startsWith("https://open.spotify.com/")) return null;
+
+  const endpoint = `https://open.spotify.com/oembed?url=${encodeURIComponent(url)}`;
+
+  // Spotify occasionally rejects a request, so try a few times before giving up.
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    try {
+      const res = await fetch(endpoint, { signal: AbortSignal.timeout(10_000) });
+      if (res.ok) {
+        const data = (await res.json()) as SpotifyOEmbed;
+        return data.thumbnail_url ?? null;
+      }
+    } catch {
+      // network hiccup: fall through and retry
+    }
+    if (attempt < 4) await new Promise((r) => setTimeout(r, attempt * 1000));
   }
+
+  console.warn(`No Spotify artwork found for ${url}`);
+  return null;
+};
+
+// --- Local cover art ---
+// For albums that aren't on Spotify, save an image in public/images/music-books/covers/
+// named "artist-title" in lowercase with dashes, e.g. wu-lyf-a-wave-that-will-never-break.webp
+const coversDir = path.join(process.cwd(), "public/images/music-books/covers");
+const coverFiles = fs.existsSync(coversDir) ? fs.readdirSync(coversDir) : [];
+
+const slugify = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "") // é -> e
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+const getLocalCover = (a: Album): string | null => {
+  const name = slugify(`${a.artist} ${a.title}`);
+  const file = coverFiles.find((f) => path.parse(f).name === name);
+  return file ? `/images/music-books/covers/${file}` : null;
 };
 
 // Enrich albums with a thumbnail image (25 requests max — acceptable)
 const albumsWithThumb = await Promise.all(
   albums.map(async (a) => ({
     ...a,
-    thumb: await getSpotifyThumb(a.url),
+    thumb: getLocalCover(a) ?? (await getSpotifyThumb(a.url)),
   }))
 );
 ---
@@ -235,6 +271,10 @@ const albumsWithThumb = await Promise.all(
       min-height: 72px;
     }
 
+    .album-row--unranked {
+      grid-template-columns: 60px 1fr;
+    }
+
     .album-rank {
       width: 28px;
       height: 28px;
@@ -263,6 +303,17 @@ const albumsWithThumb = await Promise.all(
       height: 100%;
       object-fit: cover;
       display: block;
+    }
+
+    /* Shown when there's no Spotify artwork and no local cover */
+    .album-cover__empty {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      place-items: center;
+      font-size: 1.6rem;
+      color: var(--accent);
+      background: var(--accent-weak);
     }
 
     .album-link:hover .album-cover {
@@ -320,7 +371,8 @@ const albumsWithThumb = await Promise.all(
         gap: 8px;
       }
 
-      .album-row {
+      .album-row,
+      .album-row--unranked {
         grid-template-columns: 1fr;
         justify-items: center;
         text-align: center;
@@ -543,7 +595,11 @@ const albumsWithThumb = await Promise.all(
 
   <div class="yearhead">
     <h1>{year}</h1>
-    <p class="subtitle">25 albums and 10 books I spent the most time with this year.</p>
+    <p class="subtitle">
+      {ranked
+        ? "25 albums and 10 books I spent the most time with this year."
+        : "The music that shaped the year, in no particular order, and the books I spent the most time with."}
+    </p>
   </div>
 
   {playlistId && (
@@ -572,11 +628,11 @@ const albumsWithThumb = await Promise.all(
     {albumsWithThumb.map((a, i) => (
       <li>
         <a class="album-link" href={a.url} target="_blank" rel="noopener noreferrer">
-          <div class="album-row">
-            <span class="album-rank" aria-hidden="true">{i + 1}</span>
+          <div class:list={["album-row", { "album-row--unranked": !ranked }]}>
+            {ranked && <span class="album-rank" aria-hidden="true">{i + 1}</span>}
 
             <span class="album-cover" aria-hidden="true">
-              {a.thumb ? <img src={a.thumb} alt="" loading="lazy" /> : null}
+              {a.thumb ? <img src={a.thumb} alt="" loading="lazy" /> : <span class="album-cover__empty">♪</span>}
             </span>
 
             <div>

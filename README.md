@@ -8,7 +8,7 @@ books I finish, the trips I remember, and the work I do.
 ## Sections
 
 - **Home** — intro plus a "Currently" box (what I'm reading, listening to, and reading on the web).
-- **Music & Books** — year-by-year favorites (2020–2025): a ranked album list with Spotify links
+- **Music & Books** — year-by-year favorites (2020–2026): an album list (ranked, except 2026) with Spotify links
   and a Spotify playlist embed, plus fiction/non-fiction picks with cover art.
 - **Travel** — trips captured on video, each linking out to YouTube.
 - **Professional** — where I've worked and the kinds of projects I've been involved in.

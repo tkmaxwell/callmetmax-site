@@ -87,12 +87,21 @@ function normalizeIsbn(raw) {
   return s.replace(/[\s-]/g, "");
 }
 
-function writeYearFile(outDir, year, playlistUrl, albums, booksFiction, booksNonfiction) {
+function artistSortKey(artist) {
+  // "The Avalanches" sorts under A, like a record store.
+  return artist.replace(/^the\s+/i, "");
+}
+
+function writeYearFile(outDir, year, playlistUrl, ranked, albums, booksFiction, booksNonfiction) {
   const lines = [];
   lines.push(`export const year = ${year};`);
   lines.push("");
   lines.push(`export const spotifyPlaylistUrl = ${jsString(playlistUrl || "https://open.spotify.com/")};`);
   lines.push("");
+  if (!ranked) {
+    lines.push("export const ranked = false;");
+    lines.push("");
+  }
   lines.push("export const albums = [");
   for (const a of albums) {
     lines.push(
@@ -186,9 +195,18 @@ function main() {
   ensureDir(outDir);
 
   for (const y of sortedYears) {
-    const yearAlbums = albums
-      .filter((a) => numOrNull(a.year) === y)
-      .sort((a, b) => (numOrNull(a.rank) ?? 9999) - (numOrNull(b.rank) ?? 9999))
+    const albumRows = albums.filter((a) => numOrNull(a.year) === y);
+
+    // Leave the rank column blank for a whole year to publish it unranked:
+    // no numbers on the page, and albums listed alphabetically by artist.
+    const ranked = albumRows.length === 0 || albumRows.some((a) => a.rank);
+
+    const yearAlbums = albumRows
+      .sort((a, b) =>
+        ranked
+          ? (numOrNull(a.rank) ?? 9999) - (numOrNull(b.rank) ?? 9999)
+          : artistSortKey(a.artist).localeCompare(artistSortKey(b.artist))
+      )
       .map((a) => ({
         title: a.title,
         artist: a.artist,
@@ -212,7 +230,7 @@ function main() {
 
     const playlistUrl = playlistByYear.get(y) || "";
 
-    writeYearFile(outDir, y, playlistUrl, yearAlbums, fiction, nonfiction);
+    writeYearFile(outDir, y, playlistUrl, ranked, yearAlbums, fiction, nonfiction);
   }
 
   console.log("Done.");
